@@ -6,7 +6,7 @@ from datetime import datetime
 def parse_log_entry(entry):
     """access.logの1行をパースして辞書を返す"""
     log_pattern = re.compile(
-        r'^(?P<ip_address>[\d\.]+) - - \[(?P<timestamp_str>.*?)\] '
+        r'^(?P<ip_address>[\da-fA-F:.]+) - - \[(?P<timestamp_str>.*?)\] '
         r'"(?P<request>.*?)" (?P<status_code>\d+) (?P<size>\d+) '
         r'"(?P<country_code>.*?)"$'
     )
@@ -32,10 +32,11 @@ def parse_log_entry(entry):
 
 def analyze_access_log(log_file_path="access.log"):
     """
-    access.logを分析し、3つのDataFrameを返す。
+    access.logを分析し、4つのDataFrameを返す。
     1. 元ログのDataFrame
     2. 国別アクセス数
     3. パス別アクセス数
+    4. 日別アクセス数
     """
     parsed_logs = []
     try:
@@ -46,15 +47,15 @@ def analyze_access_log(log_file_path="access.log"):
                     parsed_logs.append(parsed_data)
     except FileNotFoundError:
         print(f"Error: Log file not found at {log_file_path}")
-        return pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
+        return pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
 
     if not parsed_logs:
-        return pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
+        return pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
 
     # パースできなかったタイムスタンプを持つログを除外
     valid_logs = [log for log in parsed_logs if log['timestamp'] is not None]
     if not valid_logs:
-        return pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
+        return pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
 
     df = pd.DataFrame(valid_logs)
 
