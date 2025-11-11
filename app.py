@@ -53,6 +53,12 @@ if not filtered_df.empty:
     ip_version_counts = filtered_df['ip_version'].value_counts().reset_index()
     ip_version_counts.columns = ['ip_version', 'count']
 
+    # User Agentランキング
+    user_agent_counts = filtered_df.groupby('user_agent').size().reset_index(name='access_count').sort_values('access_count', ascending=False)
+
+    # 許可・ブロック数
+    action_counts = filtered_df.groupby('action').size().reset_index(name='count').sort_values('count', ascending=False)
+
 else:
     # フィルタ結果が空の場合は空のDataFrameを作成
     country_counts = pd.DataFrame(columns=['country_code', 'access_count'])
@@ -60,6 +66,8 @@ else:
     daily_counts = pd.DataFrame(columns=['date', 'access_count'])
     ip_counts = pd.DataFrame(columns=['ip_address', 'access_count'])
     ip_version_counts = pd.DataFrame(columns=['ip_version', 'count'])
+    user_agent_counts = pd.DataFrame(columns=['user_agent', 'access_count'])
+    action_counts = pd.DataFrame(columns=['action', 'count'])
 
 
 # --- Streamlit App (メイン画面) ---
@@ -111,6 +119,33 @@ else:
                 height=300
             )
             st.altair_chart(pie_chart, use_container_width=True)
+        else:
+            st.warning("データがありません。")
+
+    st.divider()
+
+    # --- User Agent & Action グラフ ---
+    st.header("User Agent & アクション分析")
+    col1, col2 = st.columns([3, 2]) # カラムの幅を調整
+    with col1:
+        st.subheader("User Agent別アクセス数 (TOP 20)")
+        if not user_agent_counts.empty:
+            st.bar_chart(user_agent_counts.head(20).set_index('user_agent'))
+            st.dataframe(user_agent_counts, use_container_width=True)
+        else:
+            st.warning("データがありません。")
+            
+    with col2:
+        st.subheader("許可 / ブロック比率")
+        if not action_counts.empty:
+            pie_chart_action = alt.Chart(action_counts).mark_arc().encode(
+                theta=alt.Theta(field="count", type="quantitative"),
+                color=alt.Color(field="action", type="nominal", title="アクション")
+            ).properties(
+                width=300,
+                height=300
+            )
+            st.altair_chart(pie_chart_action, use_container_width=True)
         else:
             st.warning("データがありません。")
 
