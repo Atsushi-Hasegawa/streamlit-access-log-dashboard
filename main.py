@@ -1,7 +1,12 @@
-import duckdb
-import pandas as pd
+"""
+アクセスログをパースし、分析するためのユーティリティ関数を提供します。
+"""
 import re
 from datetime import datetime
+
+import duckdb
+import pandas as pd
+
 
 def parse_log_entry(entry):
     """access.logの1行をパースして辞書を返す"""
@@ -15,22 +20,24 @@ def parse_log_entry(entry):
     match = log_pattern.match(entry)
     if match:
         data = match.groupdict()
-        
+
         # リクエストからパスを抽出
         request_parts = data['request'].split()
         data['path'] = request_parts[1] if len(request_parts) > 1 else ''
-        
+
         # タイムスタンプ文字列をdatetimeオブジェクトに変換
         # フォーマット例: 10/Oct/2023:10:00:00 +0000
         try:
             # タイムゾーン情報を無視してパース
-            dt_object = datetime.strptime(data['timestamp_str'].split(' ')[0], '%d/%b/%Y:%H:%M:%S')
-            data['timestamp'] = dt_object.date() # 日付部分のみを格納
+            dt_object = datetime.strptime(
+                data['timestamp_str'].split(' ')[0], '%d/%b/%Y:%H:%M:%S')
+            data['timestamp'] = dt_object.date()  # 日付部分のみを格納
         except ValueError:
-            data['timestamp'] = None # パース失敗時はNone
-            
+            data['timestamp'] = None  # パース失敗時はNone
+
         return data
     return None
+
 
 def analyze_access_log(log_file_path="access.log"):
     """
@@ -42,7 +49,7 @@ def analyze_access_log(log_file_path="access.log"):
     """
     parsed_logs = []
     try:
-        with open(log_file_path, 'r') as f:
+        with open(log_file_path, 'r', encoding='utf-8') as f:
             for line in f:
                 parsed_data = parse_log_entry(line.strip())
                 if parsed_data:
@@ -63,7 +70,7 @@ def analyze_access_log(log_file_path="access.log"):
 
     con = duckdb.connect(database=':memory:')
     con.register('logs_df', df)
-    
+
     # 国別アクセス数を集計
     country_counts = con.execute('''
         SELECT country_code, COUNT(*) AS access_count
@@ -71,7 +78,7 @@ def analyze_access_log(log_file_path="access.log"):
         GROUP BY country_code
         ORDER BY access_count DESC
     ''').fetchdf()
-    
+
     # パス別アクセス数を集計
     path_counts = con.execute('''
         SELECT path, COUNT(*) AS access_count
@@ -79,7 +86,7 @@ def analyze_access_log(log_file_path="access.log"):
         GROUP BY path
         ORDER BY access_count DESC
     ''').fetchdf()
-    
+
     # 日別アクセス数を集計
     daily_counts = con.execute('''
         SELECT timestamp AS date, COUNT(*) AS access_count

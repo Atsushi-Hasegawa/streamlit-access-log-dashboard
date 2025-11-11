@@ -1,3 +1,7 @@
+"""
+アクセスログ分析ダッシュボードのStreamlitアプリケーション。
+アクセスログをパースし、様々な統計情報を可視化します。
+"""
 import streamlit as st
 import pandas as pd
 import altair as alt
@@ -38,15 +42,19 @@ else:
 
 # フィルタ後のデータで再集計
 if not filtered_df.empty:
-    country_counts = filtered_df.groupby('country_code').size().reset_index(name='access_count').sort_values('access_count', ascending=False)
-    path_counts = filtered_df.groupby('path').size().reset_index(name='access_count').sort_values('access_count', ascending=False)
-    daily_counts = filtered_df.groupby('timestamp').size().reset_index(name='access_count').rename(columns={'timestamp': 'date'}).sort_values('date')
-    
-    # IPアドレスランキング
-    ip_counts = filtered_df.groupby('ip_address').size().reset_index(name='access_count').sort_values('access_count', ascending=False)
+    country_counts = filtered_df.groupby('country_code').size().reset_index(
+        name='access_count').sort_values('access_count', ascending=False)
+    path_counts = filtered_df.groupby('path').size().reset_index(
+        name='access_count').sort_values('access_count', ascending=False)
+    daily_counts = filtered_df.groupby('timestamp').size().reset_index(
+        name='access_count').rename(columns={'timestamp': 'date'}).sort_values('date')
 
-    # IPv4/v6比率
+    # IPアドレスランキング
+    ip_counts = filtered_df.groupby('ip_address').size().reset_index(
+        name='access_count').sort_values('access_count', ascending=False)
+
     def get_ip_version(ip):
+        """IPアドレスがIPv4かIPv6かを判定する"""
         return 'IPv6' if ':' in ip else 'IPv4'
 
     filtered_df['ip_version'] = filtered_df['ip_address'].apply(get_ip_version)
@@ -54,10 +62,12 @@ if not filtered_df.empty:
     ip_version_counts.columns = ['ip_version', 'count']
 
     # User Agentランキング
-    user_agent_counts = filtered_df.groupby('user_agent').size().reset_index(name='access_count').sort_values('access_count', ascending=False)
+    user_agent_counts = filtered_df.groupby('user_agent').size().reset_index(
+        name='access_count').sort_values('access_count', ascending=False)
 
     # 許可・ブロック数
-    action_counts = filtered_df.groupby('action').size().reset_index(name='count').sort_values('count', ascending=False)
+    action_counts = filtered_df.groupby('action').size().reset_index(
+        name='count').sort_values('count', ascending=False)
 
 else:
     # フィルタ結果が空の場合は空のDataFrameを作成
@@ -96,7 +106,7 @@ else:
         st.warning("選択された期間のデータがありません。")
 
     st.divider()
-    
+
     # --- IP関連グラフ ---
     st.header("IPアドレス分析")
     col1, col2 = st.columns([3, 2]) # カラムの幅を調整
@@ -107,7 +117,7 @@ else:
             st.dataframe(ip_counts, use_container_width=True)
         else:
             st.warning("データがありません。")
-            
+
     with col2:
         st.subheader("IPv4 / IPv6 比率")
         if not ip_version_counts.empty:
@@ -134,7 +144,7 @@ else:
             st.dataframe(user_agent_counts, use_container_width=True)
         else:
             st.warning("データがありません。")
-            
+
     with col2:
         st.subheader("許可 / ブロック比率")
         if not action_counts.empty:
